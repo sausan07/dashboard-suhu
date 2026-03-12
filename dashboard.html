@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard - IoT Water Monitor</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+body {
+  margin: 0;
+  font-family: 'Segoe UI', sans-serif;
+  background: linear-gradient(135deg, #0a192f, #112240, #1b3a57);
+  color: #e6f1ff;
+}
+
+  .header {
+    padding: 20px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .header h2 {
+    margin: 0;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  #userEmail {
+    font-size: 14px;
+    opacity: 0.8;
+  }
+
+  .container {
+    padding: 40px;
+    max-width: 1200px;
+    margin: auto;
+  }
+
+  h2 {
+    font-weight: 500;
+    margin-bottom: 20px;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 25px;
+  }
+
+.card {
+  background: rgba(0, 191, 255, 0.08);
+  backdrop-filter: blur(15px);
+  padding: 30px;
+  border-radius: 20px;
+  text-align: center;
+  transition: 0.3s ease;
+  border: 1px solid rgba(0, 191, 255, 0.2);
+}
+
+.card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 0 25px rgba(0, 191, 255, 0.4);
+}
+
+  .card h3 {
+    margin: 0;
+    font-weight: 400;
+    opacity: 0.8;
+  }
+
+  .value {
+    font-size: 36px;
+    font-weight: bold;
+    margin-top: 15px;
+  }
+
+  .status {
+    margin-top: 10px;
+    font-size: 14px;
+    letter-spacing: 1px;
+  }
+
+  canvas {
+    margin-top: 30px;
+    background: rgba(255,255,255,0.05);
+    padding: 20px;
+    border-radius: 20px;
+    backdrop-filter: blur(10px);
+  }
+
+  .buttons {
+    margin-top: 35px;
+  }
+
+  button {
+    padding: 12px 20px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    margin-right: 10px;
+    transition: 0.3s ease;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #00c6ff, #0072ff);
+    color: white;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0,114,255,0.6);
+  }
+
+.btn-danger {
+  background: linear-gradient(135deg, #3a7bd5, #00d2ff);
+}
+
+  .btn-danger:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(255,75,43,0.6);
+  }
+
+  @media (max-width: 768px) {
+    .container {
+      padding: 20px;
+    }
+  }
+</style>
+
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+
+<body>
+
+  <div class="header">
+    <h2>💧 IoT Water Monitoring</h2>
+    <div id="userEmail"></div>
+  </div>
+
+  <div class="container">
+
+
+    <h2>Data Sensor Realtime</h2>
+
+    <div class="cards">
+      <div class="card">
+        <h3>pH</h3>
+        <div class="value" id="ph">-</div>
+        <div class="status" id="phStatus"></div>
+      </div>
+
+      <div class="card">
+        <h3>Turbidity</h3>
+        <div class="value" id="turbidity">-</div>
+        <div class="status" id="turbidityStatus"></div>
+      </div>
+
+      <div class="card">
+        <h3>Suhu (°C)</h3>
+        <div class="value" id="temperature">-</div>
+        <div class="status" id="tempStatus"></div>
+      </div>
+    </div>
+
+        <h2 style="margin-top:40px;">Grafik Realtime</h2>
+
+<canvas id="sensorChart" height="100"></canvas>
+
+    <div class="buttons">
+
+      <button class="btn-danger" onclick="logoutUser()">Logout</button>
+    </div>
+
+    
+
+  </div>
+
+  <script type="module">
+    import { logout, checkAuth } from "./js/auth.js";
+    import { ambilData } from "./js/sensor.js";
+
+    let labels = [];
+let phData = [];
+let turbidityData = [];
+let temperatureData = [];
+
+const ctx = document.getElementById("sensorChart").getContext("2d");
+
+const sensorChart = new Chart(ctx, {
+  type: "line",
+  data: {
+    labels: labels,
+    datasets: [
+{
+  label: "pH",
+  data: phData,
+  borderColor: "#4cc9f0",
+  yAxisID: 'y1',
+  tension: 0.4
+},
+{
+  label: "Turbidity",
+  data: turbidityData,
+  borderColor: "#00f5d4",
+  yAxisID: 'y',
+  tension: 0.4
+},
+{
+  label: "Temperature",
+  data: temperatureData,
+  borderColor: "#ff9e00",
+  yAxisID: 'y2',
+  tension: 0.4
+}
+],
+  },
+options: {
+  scales: {
+    y: {
+      type: 'linear',
+      position: 'left'
+    },
+    y1: {
+      type: 'linear',
+      position: 'right'
+    },
+    y2: {
+      type: 'linear',
+      position: 'right'
+    }
+  }
+},
+});
+
+
+    ambilData((data) => {
+      console.log("DATA FIREBASE:", data);
+
+
+
+              // Tambah ke grafik
+      const now = new Date().toLocaleTimeString();
+
+if (!data) return;
+
+labels.push(now);
+phData.push(Number(data.ph));
+turbidityData.push(Number(data.turbidity));
+temperatureData.push(Number(data.temperature));
+
+      // Batasi 10 data terakhir
+      if (labels.length > 10) {
+        labels.shift();
+        phData.shift();
+        turbidityData.shift();
+        temperatureData.shift();
+      }
+
+      sensorChart.update();
+
+
+      if (data) {
+        document.getElementById("ph").innerText = Number(data.ph).toFixed(2);
+        document.getElementById("turbidity").innerText = Number(data.turbidity).toFixed(2);
+        document.getElementById("temperature").innerText = Number(data.temperature).toFixed(2);
+
+      // Status pH (3 kategori)
+      if (data.ph < 6.5) {
+        document.getElementById("phStatus").innerText = "ASAM"; 
+        document.getElementById("phStatus").style.color = "red";
+
+      } else if (data.ph >= 6.5 && data.ph <= 8.5) {
+        document.getElementById("phStatus").innerText = "NORMAL";
+        document.getElementById("phStatus").style.color = "green";
+
+      } else {
+        document.getElementById("phStatus").innerText = "BASA";
+        document.getElementById("phStatus").style.color = "blue";
+      }
+
+        // Status Turbidity
+        if (data.turbidity <= 50) {
+          document.getElementById("turbidityStatus").innerText = "JERNIH";
+          document.getElementById("turbidityStatus").style.color = "green";
+        } else {
+          document.getElementById("turbidityStatus").innerText = "KERUH";
+          document.getElementById("turbidityStatus").style.color = "red";
+        }
+
+        // Status Suhu
+        if (data.temperature <= 30) {
+          document.getElementById("tempStatus").innerText = "NORMAL";
+          document.getElementById("tempStatus").style.color = "green";
+        } else {
+          document.getElementById("tempStatus").innerText = "TINGGI";
+          document.getElementById("tempStatus").style.color = "orange";
+        }
+      }
+    });
+
+    checkAuth((user) => {
+      if (user) {
+        document.getElementById("userEmail").innerText =
+          "Login sebagai: " + user.email;
+      } else {
+        window.location.href = "login.html";
+      }
+    });
+
+    window.logoutUser = function() {
+      logout().then(() => {
+        window.location.href = "login.html";
+      });
+    };
+  </script>
+
+</body>
+</html>
